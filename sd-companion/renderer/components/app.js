@@ -5531,7 +5531,12 @@ async function openProjectDetailPanel(projectId) {
   rememberLastViewedProject(projectId);
   selectedTaskId = null;
   ACTIVE_PROJECT_FOLDER_EDIT = ACTIVE_PROJECT_FOLDER_EDIT?.projectId === project.id ? ACTIVE_PROJECT_FOLDER_EDIT : null;
-  document.querySelectorAll('.task-card').forEach((card) => card.classList.remove('selected'));
+  // The My Projects list rows are task cards that carry a data-project-id, so keep the open project's row
+  // highlighted; every other task card is cleared.
+  document.querySelectorAll('.task-card').forEach((card) => {
+    card.classList.toggle('selected', card.classList.contains('project-list-row')
+      && String(card.dataset.projectId) === String(projectId));
+  });
   document.querySelectorAll('.personal-project-card').forEach((card) => {
     card.classList.toggle('selected', card.dataset.projectId === projectId);
   });
