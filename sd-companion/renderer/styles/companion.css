@@ -6186,24 +6186,38 @@ body.theme-dark .my-task-section-due-today .my-task-section-count {
 .tab:focus:not(:focus-visible) { outline: none; }
 .tab.active { background: transparent; box-shadow: none; }
 
+/* One pill per started card; several can be in progress at once. */
 .my-week-focus {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: min(510px, 100%);
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  font-size: 12px;
+}
+
+.my-week-focus-item {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  max-width: min(510px, 100%);
+  min-width: 0;
+  max-width: 100%;
   padding: 5px 6px 5px 12px;
   color: var(--accent);
   background: var(--accent-light);
   border-radius: 999px;
-  font-size: 12px;
 }
 
-.my-week-focus > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-week-focus-item > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .my-week-focus button { border: 0; border-radius: 999px; padding: 4px 9px; color: inherit; background: var(--bg-card); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .my-week-focus .my-week-focus-complete { color: var(--accent-contrast, #fff); background: var(--accent); }
-.my-week-focus.is-paused { color: #96600A; background: #FFF1D7; }
-.my-week-focus.is-paused .my-week-focus-complete { background: #A66A0A; }
-.my-week-focus.is-idle { padding: 6px 12px; color: var(--text-secondary); background: var(--bg-tertiary); }
+.my-week-focus-item.is-paused { color: #96600A; background: #FFF1D7; }
+.my-week-focus-item.is-paused .my-week-focus-complete { background: #A66A0A; }
+.my-week-focus.is-idle { padding: 6px 12px; color: var(--text-secondary); background: var(--bg-tertiary); border-radius: 999px; }
 
 .app-shell.my-week-calendar-mode #view-my-week {
   min-height: 0;

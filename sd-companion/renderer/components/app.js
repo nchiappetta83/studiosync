@@ -4057,18 +4057,22 @@ function renderMyWeek() {
   const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   range.textContent = `Week of ${formatWeekRange(weekOf)}`;
 
-  const focusedStatus = MY_WEEK_FOCUS ? getWorkCardStatus(MY_WEEK_FOCUS) : null;
-  const focusedPaused = Boolean(MY_WEEK_FOCUS?.paused);
-  focus.classList.remove('hidden', 'is-paused', 'is-idle');
-  if (!MY_WEEK_FOCUS || focusedStatus === 'done') {
+  // Every card that has been started shows here, each with its own controls: more than one can be in progress.
+  const activeCards = getMyWeekActiveCards();
+  focus.classList.remove('hidden', 'is-idle');
+  if (!activeCards.length) {
     focus.classList.add('is-idle');
     focus.textContent = 'Nothing in progress';
   } else {
-    focus.classList.toggle('is-paused', focusedPaused);
-    focus.innerHTML = `
-      <span>${focusedPaused ? 'Paused' : 'Working on'}: ${escapeHtml(MY_WEEK_FOCUS.title)}</span>
-      <button type="button" data-my-week-focus-action="${focusedPaused ? 'resume' : 'pause'}">${focusedPaused ? 'Resume' : 'Pause'}</button>
-      <button class="my-week-focus-complete" type="button" data-my-week-focus-action="complete">Complete</button>`;
+    focus.innerHTML = activeCards.map((card) => {
+      const paused = Boolean(card.paused);
+      const id = escapeAttr(card.id);
+      return `<span class="my-week-focus-item${paused ? ' is-paused' : ''}">
+        <span>${paused ? 'Paused' : 'Working on'}: ${escapeHtml(card.title)}</span>
+        <button type="button" data-my-week-focus-action="${paused ? 'resume' : 'pause'}" data-work-card-id="${id}">${paused ? 'Resume' : 'Pause'}</button>
+        <button class="my-week-focus-complete" type="button" data-my-week-focus-action="complete" data-work-card-id="${id}">Complete</button>
+      </span>`;
+    }).join('');
   }
 
   const datedCards = MY_WEEK_WORK_CARDS.filter((card) => card.start_date || card.end_date);
@@ -4150,7 +4154,7 @@ function renderMyWeek() {
   `;
 
   focus.querySelectorAll('[data-my-week-focus-action]').forEach((button) => {
-    button.addEventListener('click', () => updateMyWeekFocusStatus(button.dataset.myWeekFocusAction));
+    button.addEventListener('click', () => updateMyWeekFocusStatus(button.dataset.myWeekFocusAction, button.dataset.workCardId));
   });
   document.querySelectorAll('.my-week-card[data-work-card-id]').forEach((card) => {
     const openCard = () => openMyWeekWorkCardDialog(card.dataset.workCardId);
@@ -4163,12 +4167,24 @@ function renderMyWeek() {
   setupMyWeekNavigation();
 }
 
-async function updateMyWeekFocusStatus(action) {
-  const card = MY_WEEK_FOCUS;
+// The cards shown as "working on": the one marked as the current focus (unless it is done), plus every other
+// card of mine that has been started. Starting a card never stops another.
+function getMyWeekActiveCards() {
+  const cards = new Map();
+  if (MY_WEEK_FOCUS && getWorkCardStatus(MY_WEEK_FOCUS) !== 'done') cards.set(MY_WEEK_FOCUS.id, MY_WEEK_FOCUS);
+  for (const card of MY_WEEK_WORK_CARDS) {
+    if (getWorkCardStatus(card) === 'in_progress' && !cards.has(card.id)) cards.set(card.id, card);
+  }
+  return [...cards.values()];
+}
+
+async function updateMyWeekFocusStatus(action, cardId) {
+  const card = getMyWeekActiveCards().find((item) => item.id === cardId);
   if (!card) return;
   const updated = await window.api.updateWorkCard({ id: card.id, ...transitionWorkCard(card, action) });
   if (!updated) return showToast('Work card status could not be updated.', { tone: 'error' });
-  if (action === 'complete') await window.api.setWorkCardFocus(null);
+  // Finishing a card only clears the current focus when it was the focus; another started card stays as it is.
+  if (action === 'complete' && MY_WEEK_FOCUS?.id === card.id) await window.api.setWorkCardFocus(null);
   await loadAllData();
   await refreshAll();
 }
@@ -5353,9 +5369,10 @@ function renderProjectWorkCards(cards, focusCard, { canManage = false, doneExpan
     `;
   }
 
+  // What is being worked on comes first, then what is waiting, then what is finished.
   const columns = [
-    ['todo', 'To do'],
     ['in_progress', 'In progress'],
+    ['todo', 'To do'],
     ['done', 'Done'],
   ];
   return `<div class="project-work-card-board-wrap">
@@ -5682,7 +5699,8 @@ async function openProjectDetailPanel(projectId) {
         return showToast('This work card could not be updated.', { tone: 'error' });
       }
       if (action === 'start') await window.api.setWorkCardFocus(card.id);
-      if (action === 'stop' || action === 'complete') await window.api.setWorkCardFocus(null);
+      // Only the current focus is cleared; other started cards keep going.
+      if ((action === 'stop' || action === 'complete') && workCardData?.focus?.id === card.id) await window.api.setWorkCardFocus(null);
       return refreshWorkCardBoard();
     });
   });
