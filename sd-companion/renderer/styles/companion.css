@@ -3172,6 +3172,19 @@ body.window-resizing .sidebar {
   mask-image: linear-gradient(to bottom, transparent, #000 var(--scroll-fade));
 }
 
+/* The group headers stick to the top of the My Projects list and are opaque. Fading the top edge would make a
+   stuck header see-through, so this list fades at its bottom edge only. */
+#my-task-list.has-more-above {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#my-task-list.has-more-below,
+#my-task-list.has-more-above.has-more-below {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+}
+
 .has-more-above.has-more-below {
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
@@ -3681,7 +3694,7 @@ body.window-resizing .stat-btn:hover {
 /* ── My Projects Section (partner) ───────────────── */
 
 .project-group {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   display: flex;
   flex-direction: column;
 }
@@ -4112,7 +4125,7 @@ body.window-resizing .stat-btn:hover {
 }
 
 .project-group {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   border: 1px solid rgba(var(--border-rgb), 0.84);
   border-radius: 8px;
   background: rgba(var(--bg-card-rgb), 0.92);
@@ -5952,7 +5965,7 @@ body.theme-dark .my-task-section-due-today .my-task-section-count {
 
 .my-project-list-group {
   position: relative;
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   overflow: visible;
   border: 1px solid rgba(var(--border-rgb), 0.84);
   border-radius: 9px;
