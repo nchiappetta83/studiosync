@@ -4074,6 +4074,7 @@ function renderMyWeek() {
       </span>`;
     }).join('');
   }
+  setupMyWeekFocusScrollHints(focus);
 
   const datedCards = MY_WEEK_WORK_CARDS.filter((card) => card.start_date || card.end_date);
   const unscheduledCards = MY_WEEK_WORK_CARDS.filter((card) => !card.start_date && !card.end_date);
@@ -4176,6 +4177,24 @@ function getMyWeekActiveCards() {
     if (getWorkCardStatus(card) === 'in_progress' && !cards.has(card.id)) cards.set(card.id, card);
   }
   return [...cards.values()];
+}
+
+// The banner shows two started cards and scrolls the rest. The classes drive a fade on whichever edge is
+// clipped, since the scrollbar itself is hidden.
+function updateMyWeekFocusScrollHints(focus) {
+  const hiddenBelow = focus.scrollHeight - focus.clientHeight - focus.scrollTop;
+  focus.classList.toggle('can-scroll-up', focus.scrollTop > 1);
+  focus.classList.toggle('can-scroll-down', hiddenBelow > 1);
+}
+
+function setupMyWeekFocusScrollHints(focus) {
+  if (focus.dataset.scrollHintsBound !== 'true') {
+    focus.dataset.scrollHintsBound = 'true';
+    focus.addEventListener('scroll', () => updateMyWeekFocusScrollHints(focus), { passive: true });
+    // The banner may be drawn while its view is hidden; measure again once it has a size.
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => updateMyWeekFocusScrollHints(focus)).observe(focus);
+  }
+  updateMyWeekFocusScrollHints(focus);
 }
 
 async function updateMyWeekFocusStatus(action, cardId) {
@@ -5299,6 +5318,24 @@ function getWorkCardInitials(name = '') {
   return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '—';
 }
 
+// One badge per assigned person, so a card shared by several people shows all of them. Past four, the rest
+// collapse into a "+N" badge whose tooltip names them.
+const WORK_CARD_VISIBLE_ASSIGNEES = 4;
+
+function renderWorkCardAssignees(card) {
+  const people = Array.isArray(card.assignees) ? card.assignees : [];
+  if (!people.length) {
+    return '<span class="work-card-avatars"><span class="work-card-avatar" title="Unassigned">—</span></span>';
+  }
+  const shown = people.length > WORK_CARD_VISIBLE_ASSIGNEES ? people.slice(0, WORK_CARD_VISIBLE_ASSIGNEES - 1) : people;
+  const hidden = people.slice(shown.length);
+  const badges = shown.map((person) => `<span class="work-card-avatar" title="${escapeAttr(person.display_name || 'Unassigned')}">${escapeHtml(getWorkCardInitials(person.display_name))}</span>`);
+  if (hidden.length) {
+    badges.push(`<span class="work-card-avatar work-card-avatar-more" title="${escapeAttr(hidden.map((person) => person.display_name).join(', '))}">+${hidden.length}</span>`);
+  }
+  return `<span class="work-card-avatars">${badges.join('')}</span>`;
+}
+
 function workCardHoursChip(card) {
   const plannedHours = Number(card.planned_minutes || 0) / 60;
   return plannedHours > 0 ? `${Number.isInteger(plannedHours) ? plannedHours : plannedHours.toFixed(2)}h planned` : 'No hours set';
@@ -5310,7 +5347,6 @@ function renderProjectWorkCard(card, focusCard) {
   const isPaused = status === 'in_progress' && Boolean(card.paused);
   const isAssigned = card.assignee_ids?.includes(currentUser?.id);
   const canManage = isPartner();
-  const primaryAssignee = card.assignees?.[0] || null;
   const lead = getProjectLeadUsers(getProjectById(card.project_id))[0] || null;
   const leadLabel = `Lead: ${getLastName(lead)}`;
   const dateChip = getDateChip(card);
@@ -5346,7 +5382,7 @@ function renderProjectWorkCard(card, focusCard) {
     </div>
     <div class="work-card-progress ${schedule.isLate ? 'is-late' : ''}" aria-label="Schedule progress ${schedule.percent}%"><i style="width:${schedule.percent}%"></i></div>
     <div class="project-work-card-footer">
-      <span class="work-card-avatar" title="${escapeAttr(primaryAssignee?.display_name || 'Unassigned')}">${escapeHtml(getWorkCardInitials(primaryAssignee?.display_name))}</span>
+      ${renderWorkCardAssignees(card)}
       <span class="work-card-lead" title="${escapeAttr(lead ? `Project Lead: ${lead.display_name}` : 'Project Lead: None')}">${escapeHtml(leadLabel)}</span>
       <span class="work-card-footer-actions">${isAssigned ? primaryAction : activityBadge}</span>
     </div>

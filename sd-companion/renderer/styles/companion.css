@@ -2318,37 +2318,41 @@ body.window-resizing .sidebar {
 .project-work-card-board-wrap { display: grid; }
 .work-card-category { display: inline-flex; align-items: center; width: fit-content; margin-top: 6px; padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--work-card-category-color) 35%, transparent); border-radius: 999px; color: var(--work-card-category-color); background: color-mix(in srgb, var(--work-card-category-color) 10%, var(--bg-card)); font-size: 10px; font-weight: 600; }
 .project-work-card-category i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--work-card-category-color); }
-.project-work-card-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; align-items: start; }
+.project-work-card-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; align-items: start; }
 .work-card-column { min-width: 0; border: 1px solid rgba(var(--border-rgb), .72); border-radius: 10px; background: color-mix(in srgb, var(--bg) 72%, var(--bg-card)); padding: 7px; }
 .work-card-column.is-empty { min-height: 56px; }
-.work-card-column > header { display: flex; align-items: center; gap: 6px; padding: 2px 3px 8px; color: var(--text-secondary); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.work-card-column > header { display: flex; align-items: center; gap: 6px; padding: 2px 3px 6px; color: var(--text-secondary); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .work-card-column > header b { margin-left: auto; min-width: 19px; border-radius: 10px; padding: 1px 6px; color: var(--text-secondary); background: var(--bg-card); text-align: center; font-size: 10px; }
 .work-card-column-body { display: grid; gap: 12px; }
 .work-card-column-empty { padding: 0 3px; color: var(--text-tertiary); text-align: center; font-size: 11px; }
-.project-work-card { position: relative; border: 1px solid rgba(var(--border-rgb), .9); border-left: 4px solid var(--work-card-category-color); border-radius: 9px; padding: 14px 16px; background: color-mix(in srgb, var(--bg) 62%, var(--bg-card)); box-shadow: 0 1px 2px rgba(25, 37, 52, .05); transition: box-shadow .15s, transform .15s; }
+.project-work-card { position: relative; border: 1px solid rgba(var(--border-rgb), .9); border-left: 4px solid var(--work-card-category-color); border-radius: 9px; padding: 10px 12px; background: color-mix(in srgb, var(--bg) 62%, var(--bg-card)); box-shadow: 0 1px 2px rgba(25, 37, 52, .05); transition: box-shadow .15s, transform .15s; }
 .project-work-card:hover, .project-work-card:focus-within, .project-work-card:focus-visible { box-shadow: 0 4px 14px rgba(25, 37, 52, .12); outline: none; }
 .project-work-card:focus-visible, .work-card-overflow:focus-visible, .work-card-primary:focus-visible, .work-card-pause:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .project-work-card-status-done { opacity: .7; }
 .project-work-card-status-done .project-work-card-title { color: var(--text-secondary); }
-.project-work-card-topline { display: flex; align-items: center; min-width: 0; margin-bottom: 8px; }
+.project-work-card-topline { display: flex; align-items: center; min-width: 0; margin-bottom: 4px; }
 .project-work-card-category { display: inline-flex; align-items: center; gap: 5px; min-width: 0; color: var(--work-card-category-color); font-size: 11px; font-weight: 600; letter-spacing: .055em; text-transform: uppercase; }
-.work-card-overflow { margin-left: auto; width: 23px; height: 22px; border: 0; border-radius: 5px; color: var(--text-secondary); background: transparent; font: 700 18px/1 system-ui; cursor: pointer; opacity: 0; }
+.work-card-overflow { margin-left: auto; width: 23px; height: 20px; border: 0; border-radius: 5px; color: var(--text-secondary); background: transparent; font: 700 18px/1 system-ui; cursor: pointer; opacity: 0; }
 .project-work-card:hover .work-card-overflow, .project-work-card:focus-within .work-card-overflow, .work-card-overflow:focus-visible { opacity: 1; }
 .work-card-overflow:hover { background: rgba(var(--border-rgb), .36); }
 .project-work-card-title { display: block; color: var(--text-primary); font-size: 13px; line-height: 1.32; }
-.project-work-card-copy { display: -webkit-box; margin-top: 6px; overflow: hidden; color: var(--text-secondary); font-size: 11px; line-height: 1.38; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.project-work-card-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.project-work-card-copy { display: -webkit-box; margin-top: 3px; overflow: hidden; color: var(--text-secondary); font-size: 11px; line-height: 1.38; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.project-work-card-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
 .work-card-chip { display: inline-flex; align-items: center; min-height: 20px; border-radius: 5px; padding: 2px 6px; color: var(--text-secondary); background: rgba(var(--border-rgb), .26); font-size: 10px; font-weight: 600; }
 .work-card-chip-soon { color: #9A6100; background: #FFF1D7; }
 .work-card-chip-overdue { color: #A83232; background: #FDE7E7; }
 .work-card-chip-done { color: #187449; background: #E5F5EB; }
 .work-card-chip-paused { color: #9A6100; background: #FFF1D7; }
-.work-card-progress { height: 4px; overflow: hidden; margin-top: 12px; border-radius: 4px; background: rgba(var(--border-rgb), .32); }
+.work-card-progress { height: 4px; overflow: hidden; margin-top: 7px; border-radius: 4px; background: rgba(var(--border-rgb), .32); }
 .work-card-progress i { display: block; height: 100%; border-radius: inherit; background: var(--work-card-category-color); }
 .work-card-progress.is-late i { background: #C83E3E; }
 .project-work-card.is-paused .work-card-progress i { background: repeating-linear-gradient(45deg, #B7791F 0 5px, #E7B45A 5px 10px); }
-.project-work-card-footer { display: flex; align-items: center; min-height: 28px; gap: 7px; margin-top: 12px; }
-.work-card-avatar { display: grid; width: 25px; height: 25px; flex: none; place-items: center; border-radius: 50%; color: #405064; background: #E3E8F0; font-size: 10px; font-weight: 600; }
+.project-work-card-footer { display: flex; align-items: center; min-height: 26px; gap: 7px; margin-top: 7px; }
+/* Every assignee gets a badge. They overlap a little so a card with several people stays compact. */
+.work-card-avatars { display: flex; flex: none; align-items: center; }
+.work-card-avatar { display: grid; width: 24px; height: 24px; flex: none; place-items: center; box-sizing: border-box; border: 2px solid color-mix(in srgb, var(--bg) 62%, var(--bg-card)); border-radius: 50%; color: #405064; background: #E3E8F0; font-size: 9px; font-weight: 600; }
+.work-card-avatars .work-card-avatar + .work-card-avatar { margin-left: -6px; }
+.work-card-avatar-more { color: var(--text-secondary); background: rgba(var(--border-rgb), .5); font-size: 9px; }
 .work-card-lead { overflow: hidden; color: var(--text-secondary); font-size: 10px; white-space: nowrap; text-overflow: ellipsis; }
 .work-card-footer-actions { display: flex; gap: 5px; margin-left: auto; }
 .work-card-activity-badge { display: inline-flex; align-items: center; min-height: 27px; padding: 0 9px; border: 1px solid rgba(116, 132, 150, 0.24); border-radius: 6px; color: #617082; background: #F2F5F8; font-size: 10px; font-weight: 600; white-space: nowrap; }
@@ -3126,21 +3130,51 @@ body.window-resizing .sidebar {
 
 /* ── Scrollbar ────────────────────────────────────── */
 
+/* Scrollbars are hidden everywhere in MyTasks. Everything still scrolls with the wheel, a trackpad, touch and the
+   keyboard; a list that continues past its edge shows a cut-off row as the cue. The stable gutters above reserve
+   no space, because a hidden scrollbar has no width. */
+* {
+  scrollbar-width: none;
+}
+
 ::-webkit-scrollbar {
-  width: 4px;
+  display: none;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* Edge fades (lib/scrollFade.js): content that runs past the top or bottom of a scrolling region fades out
+   there, so it is obvious there is more to scroll. The fade is 20px by default (menus, dialogs, pickers and other
+   small areas) and 30px on the big working areas. It is never more than about a quarter of a short region. */
+:root {
+  --scroll-fade: min(20px, 26%);
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 175, 0.35);
-  border-radius: 2px;
+.view,
+#view-my-week,
+#my-task-list,
+#my-projects-list,
+.staff-overview,
+.staff-readonly-sidebar-list,
+.staff-readonly-group-list,
+.detail-body,
+.project-detail-body,
+.project-group-body,
+.my-week-grid-scroll {
+  --scroll-fade: min(30px, 26%);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 175, 0.6);
+.has-more-below {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--scroll-fade)), transparent);
+}
+
+.has-more-above {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--scroll-fade));
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--scroll-fade));
+}
+
+.has-more-above.has-more-below {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--scroll-fade), #000 calc(100% - var(--scroll-fade)), transparent);
 }
 
 /* ── Empty State ──────────────────────────────────── */
@@ -6186,27 +6220,55 @@ body.theme-dark .my-task-section-due-today .my-task-section-count {
 .tab:focus:not(:focus-visible) { outline: none; }
 .tab.active { background: transparent; box-shadow: none; }
 
-/* One pill per started card; several can be in progress at once. */
+/* One pill per started card; several can be in progress at once. The banner is two pills tall: any more
+   scroll inside it with no visible scrollbar, and a soft fade on the clipped edge shows there is more. */
 .my-week-focus {
+  --focus-pill-height: 32px;
+  --focus-pill-gap: 6px;
   display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--focus-pill-gap);
   max-width: min(510px, 100%);
+  max-height: calc(var(--focus-pill-height) * 2 + var(--focus-pill-gap));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
   padding: 0;
   background: none;
   border-radius: 0;
   font-size: 12px;
 }
 
+.my-week-focus::-webkit-scrollbar { display: none; }
+
+.my-week-focus.can-scroll-down {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 14px), transparent);
+}
+
+.my-week-focus.can-scroll-up {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px);
+  mask-image: linear-gradient(to bottom, transparent, #000 14px);
+}
+
+.my-week-focus.can-scroll-up.can-scroll-down {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+
 .my-week-focus-item {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
+  box-sizing: border-box;
+  height: var(--focus-pill-height);
   gap: 7px;
   min-width: 0;
   max-width: 100%;
-  padding: 5px 6px 5px 12px;
+  padding: 0 6px 0 12px;
+  scroll-snap-align: start;
   color: var(--accent);
   background: var(--accent-light);
   border-radius: 999px;
