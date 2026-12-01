@@ -1542,6 +1542,71 @@ class Database {
     return this.db.prepare(sql).all(...params).map((row) => this._workCardWithAssignees(row));
   }
 
+  // The Dashboard moves unfinished Work Cards into the new week only when a partner runs the weekly
+  // rollover (or opens the Dashboard for the catch-up). Until then, every current-week view in MyTasks
+  // would be empty even though nothing was lost. This works out where each such card WILL land, using
+  // exactly the Dashboard's rules (new week, dates shifted by the same number of days, placed after
+  // the cards already in that week), without writing anything. When the Dashboard does carry the cards
+  // over, the result is identical, so nothing visibly moves. Returns Map(cardId -> changed fields).
+  getWorkCardCarryOverPlan(weekStr) {
+    const plan = new Map();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(weekStr || ''))) return plan;
+    const dayNumber = (value) => Math.round(Date.parse(`${String(value).slice(0, 10)}T00:00:00Z`) / 86400000);
+    const shiftDate = (value, days) => {
+      if (!value) return null;
+      const parsed = new Date(`${String(value).slice(0, 10)}T00:00:00Z`);
+      if (Number.isNaN(parsed.getTime())) return value;
+      parsed.setUTCDate(parsed.getUTCDate() + days);
+      return parsed.toISOString().slice(0, 10);
+    };
+
+    const candidates = this.db.prepare(`
+      SELECT id FROM work_cards
+      WHERE completed = 0 AND status != 'done' AND week_of < ?
+      ORDER BY week_of ASC, sort_order ASC, created_at ASC
+    `).all(weekStr);
+    if (candidates.length === 0) return plan;
+
+    const lastOrder = this.db.prepare('SELECT COALESCE(MAX(sort_order), 0) AS value FROM work_cards WHERE project_id = ? AND week_of = ?');
+    const nextOrderByProject = new Map();
+    for (const { id } of candidates) {
+      const card = this.getWorkCardById(id);
+      if (!card) continue;
+      if (!nextOrderByProject.has(card.project_id)) {
+        nextOrderByProject.set(card.project_id, lastOrder.get(card.project_id, weekStr).value);
+      }
+      const sortOrder = nextOrderByProject.get(card.project_id) + 1;
+      const days = dayNumber(weekStr) - dayNumber(card.week_of);
+      plan.set(id, {
+        week_of: weekStr,
+        start_date: shiftDate(card.start_date, days),
+        end_date: shiftDate(card.end_date, days),
+        sort_order: sortOrder,
+      });
+      nextOrderByProject.set(card.project_id, sortOrder);
+    }
+    return plan;
+  }
+
+  withWorkCardCarryOver(card, plan) {
+    return card && plan?.has(card.id) ? { ...card, ...plan.get(card.id) } : card;
+  }
+
+  // getWorkCards() as people see it this week: a card the Dashboard has not carried over yet appears in
+  // the current week (and not in the week it is leaving), so the list is the same before and after.
+  getWorkCardsForView(filters = {}, currentWeek = null) {
+    const { week_of: weekOf, ...rest } = filters;
+    const plan = this.getWorkCardCarryOverPlan(currentWeek);
+    let cards = this.getWorkCards(rest).map((card) => this.withWorkCardCarryOver(card, plan));
+    if (weekOf) cards = cards.filter((card) => card.week_of === weekOf);
+    if (plan.size > 0) {
+      cards.sort((left, right) => (Number(left.completed) - Number(right.completed))
+        || (left.sort_order - right.sort_order)
+        || String(left.created_at || '').localeCompare(String(right.created_at || '')));
+    }
+    return cards;
+  }
+
   getProjectParticipants(projectId) {
     return this.db.prepare(`
       SELECT DISTINCT users.id, users.display_name, users.avatar_color

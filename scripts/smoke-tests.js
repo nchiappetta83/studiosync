@@ -1242,6 +1242,63 @@ function testDurableSyncOutbox(appName) {
   }
 }
 
+// On the first morning of a week, MyTasks must not show an empty Work Card board just because the Dashboard has
+// not run its carry-over yet. What it shows must match what the Dashboard's carry-over will then produce.
+function testMyTasksShowsCardsBeforeCarryOver() {
+  const DashboardDatabase = require(path.join(repoRoot, 'sd-scheduling/main/database'));
+  const MyTasksDatabase = require(path.join(repoRoot, 'sd-companion/main/database'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'studiosync-carry-view-'));
+  const dashboard = new DashboardDatabase(path.join(root, 'dashboard.db'));
+  const myTasks = new MyTasksDatabase(path.join(root, 'mytasks.db'));
+  const LAST = '2026-11-23';
+  const THIS = '2026-11-30';
+
+  const seed = (db) => {
+    db.initialize();
+    db.createUser({ id: 'manager-1', username: 'manager', windows_username: 'manager', display_name: 'Manager', role: 'partner', active: 1 });
+    db.createUser({ id: 'staff-1', username: 'staffone', windows_username: 'staffone', display_name: 'Staff One', role: 'staff', active: 1 });
+    db.createProject({ id: 'project-1', client: 'Client', name: 'Shared Project' });
+    db.createProject({ id: 'project-2', client: 'Other', name: 'Second Project' });
+    const base = { project_id: 'project-1', created_by: 'manager-1', updated_by: 'manager-1', assignee_ids: ['staff-1'] };
+    db.createWorkCard({ ...base, id: 'already-here', week_of: THIS, title: 'Already this week', sort_order: 3 });
+    db.createWorkCard({ ...base, id: 'todo', week_of: LAST, title: 'Unfinished todo', start_date: '2026-11-24', end_date: '2026-11-25', sort_order: 1 });
+    db.createWorkCard({ ...base, id: 'running', week_of: LAST, title: 'In progress', status: 'in_progress', start_date: '2026-11-26', end_date: '2026-11-27', sort_order: 2 });
+    db.createWorkCard({ ...base, id: 'finished', week_of: LAST, title: 'Finished last week', status: 'done', sort_order: 3 });
+    db.createWorkCard({ ...base, project_id: 'project-2', id: 'other-project', week_of: LAST, title: 'Other project', start_date: '2026-11-23', end_date: '2026-11-23', sort_order: 1 });
+  };
+
+  try {
+    seed(dashboard);
+    seed(myTasks);
+    const ids = (cards) => cards.map((card) => card.id);
+
+    const board = myTasks.getWorkCardsForView({ project_id: 'project-1', week_of: THIS }, THIS);
+    assert.deepEqual(ids(board).sort(), ['already-here', 'running', 'todo'].sort(), 'Unfinished cards from last week should appear on this week\'s board');
+    assert.equal(ids(board).includes('finished'), false, 'A card finished last week stays in last week');
+    assert.deepEqual(ids(myTasks.getWorkCardsForView({ project_id: 'project-1', week_of: LAST }, THIS)), ['finished'], "Last week should show only what is not moving, so a card is never in two weeks");
+    assert.equal(myTasks.getWorkCardsForView({ assignee_id: 'staff-1', week_of: THIS }, THIS).length, 4, 'My Week should include the unfinished cards from every project');
+    assert.equal(myTasks.getWorkCardById('todo').week_of, LAST, 'Showing a card in the current week must not write anything');
+
+    // The Dashboard's real carry-over must give exactly the view MyTasks showed beforehand.
+    dashboard.carryOverUnfinishedWorkCards(THIS);
+    const fields = (card) => ({ id: card.id, week_of: card.week_of, start_date: card.start_date, end_date: card.end_date, sort_order: card.sort_order });
+    const shown = myTasks.getWorkCardsForView({}, THIS).map(fields);
+    const carried = dashboard.getWorkCards().map(fields);
+    const byId = (list) => Object.fromEntries(list.map((entry) => [entry.id, entry]));
+    assert.deepEqual(byId(shown), byId(carried), 'MyTasks should show each card exactly where the Dashboard carry-over will put it');
+    assert.deepEqual(ids(myTasks.getWorkCardsForView({ project_id: 'project-1', week_of: THIS }, THIS)), ids(dashboard.getWorkCards({ project_id: 'project-1', week_of: THIS })), 'The board order should not change when the Dashboard carries the cards over');
+
+    // Once carried (here: applied as the Dashboard would publish them), the view is unchanged.
+    for (const card of dashboard.getWorkCards()) myTasks.applyEvent({ type: 'work-card-updated', data: card, timestamp: card.updated_at });
+    assert.equal(myTasks.getWorkCardCarryOverPlan(THIS).size, 0, 'Nothing is left to carry once the Dashboard has done it');
+    assert.deepEqual(byId(myTasks.getWorkCardsForView({}, THIS).map(fields)), byId(carried));
+  } finally {
+    dashboard.close();
+    myTasks.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 // Event files must not pile up in the shared folder forever, and must not be deleted while anyone still needs them.
 function testSyncHistoryRetention(appName) {
   const SyncEngine = require(path.join(repoRoot, `${appName}/main/sync`));
@@ -1743,6 +1800,7 @@ async function main() {
     testDurableSyncOutbox('sd-companion');
     testSyncHistoryRetention('sd-companion');
     testStaleComputerRebuildsFromSnapshot();
+    testMyTasksShowsCardsBeforeCarryOver();
   }
   console.log(`Smoke tests passed (${target}).`);
 }

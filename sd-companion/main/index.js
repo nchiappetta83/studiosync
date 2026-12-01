@@ -1439,12 +1439,18 @@ function registerIPC() {
     return db.getProjectParticipants(projectId).some((participant) => participant.id === actor.id);
   };
 
+  // The Dashboard carries unfinished cards into a new week when a partner runs the weekly rollover.
+  // Until then, show them where they will land (see Database.getWorkCardCarryOverPlan).
+  const withCarryOver = (card) => (card && db
+    ? db.withWorkCardCarryOver(card, db.getWorkCardCarryOverPlan(getCurrentWeekStartString()))
+    : card);
+
   ipcMain.handle('get-project-work-cards', (_e, projectId, weekOf) => {
     const actor = currentActor();
     if (!db || !canViewWorkCardsForProject(actor, projectId)) return { cards: [], focus: null, participants: [] };
     return {
-      cards: db.getWorkCards({ project_id: projectId, ...(weekOf ? { week_of: weekOf } : {}) }),
-      focus: db.getWorkCardFocus(actor.id),
+      cards: db.getWorkCardsForView({ project_id: projectId, ...(weekOf ? { week_of: weekOf } : {}) }, getCurrentWeekStartString()),
+      focus: withCarryOver(db.getWorkCardFocus(actor.id)),
       participants: db.getProjectParticipants(projectId),
     };
   });
@@ -1455,17 +1461,18 @@ function registerIPC() {
   ipcMain.handle('get-my-project-work-cards', () => {
     const actor = currentActor();
     if (!db || !actor) return [];
-    if (isPartner(actor)) return db.getWorkCards();
+    const cards = db.getWorkCardsForView({}, getCurrentWeekStartString());
+    if (isPartner(actor)) return cards;
     const visibleProjectIds = new Set(db.getProjectIdsForParticipant(actor.id));
-    return db.getWorkCards().filter((card) => visibleProjectIds.has(card.project_id));
+    return cards.filter((card) => visibleProjectIds.has(card.project_id));
   });
 
   ipcMain.handle('get-my-week-work-cards', (_e, weekOf) => {
     const actor = currentActor();
     if (!db || !actor) return { cards: [], focus: null };
     return {
-      cards: db.getWorkCards({ assignee_id: actor.id, ...(weekOf ? { week_of: weekOf } : {}) }),
-      focus: db.getWorkCardFocus(actor.id),
+      cards: db.getWorkCardsForView({ assignee_id: actor.id, ...(weekOf ? { week_of: weekOf } : {}) }, getCurrentWeekStartString()),
+      focus: withCarryOver(db.getWorkCardFocus(actor.id)),
     };
   });
 
@@ -1480,7 +1487,7 @@ function registerIPC() {
         .filter((category) => category.show_on_team_calendar !== 0)
         .map((category) => category.id),
     );
-    return db.getWorkCards().filter((card) => {
+    return db.getWorkCardsForView({}, getCurrentWeekStartString()).filter((card) => {
       const project = db.getProjectById(card.project_id);
       return !card.completed
         && project
@@ -1508,7 +1515,8 @@ function registerIPC() {
     // work actions. Partners may still edit card details, but cannot run a
     // workflow action for a card they are not assigned to.
     if (!db || isRolloverReviewActive() || !existing || (isStatusOnly ? !isAssignee : !isPartner(actor))) return null;
-    const card = db.updateWorkCard({ ...data, updated_by: actor.id });
+    const carried = db.getWorkCardCarryOverPlan(getCurrentWeekStartString()).get(existing.id) || {};
+    const card = db.updateWorkCard({ ...carried, ...data, updated_by: actor.id });
     if (sync && card) sync.pushEvent('work-card-updated', card);
     const wasDone = existing.status === 'done' || Boolean(existing.completed);
     const isDone = card?.status === 'done' || Boolean(card?.completed);
