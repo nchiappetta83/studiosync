@@ -159,7 +159,8 @@ class SyncEngine {
     // Before anything is flushed or pulled: a computer that was offline longer than the retention window
     // has missed events the Dashboard has since deleted, so its shared data is rebuilt from the snapshot.
     this._recoverIfStale();
-    const isFreshDb = !this.db.getLastSyncTimestamp() && this.processedFiles.size === 0;
+    this.adoptSnapshotSettings();
+    const isFreshDb =!this.db.getLastSyncTimestamp() && this.processedFiles.size === 0;
     if (isFreshDb && this.db.getUsers().length === 0) {
       this.restoreSharedSnapshot();
     } else if (isFreshDb) {
@@ -255,6 +256,7 @@ class SyncEngine {
         : [];
       const imported = this.db.importSharedSnapshot(snapshot, { replaceExisting: true });
       if (!imported) return false;
+      this.db.importSharedSettings?.(snapshot.settings, { overwrite: true });
 
       this._markSnapshotHistoryProcessed(cursor);
       let reapplied = 0;
@@ -403,6 +405,7 @@ class SyncEngine {
         // or fail on legacy event formats.
         eventCursor: this._snapshotEventCursor(generatedAt),
         tables: this.db.exportSharedSnapshot(),
+        settings: this.db.exportSharedSettings?.() || {},
       };
       const destination = this._snapshotPath();
       const temporary = `${destination}.${this.instanceId}.tmp`;
@@ -425,6 +428,7 @@ class SyncEngine {
     try {
       const snapshot = JSON.parse(fs.readFileSync(source, 'utf8'));
       const imported = this.db.importSharedSnapshot(snapshot);
+      if (imported) this.db.importSharedSettings?.(snapshot.settings);
       if (!imported || this.db.getUsers().length === 0) {
         this.bootstrapFailure = 'The Dashboard recovery snapshot contains no users.';
         return false;
@@ -486,7 +490,21 @@ class SyncEngine {
   // any deletions, still arrive through the normal pull. Returns true only when
   // rows were actually recovered.
   refreshSharedSnapshot() {
-    return this.adoptSharedSnapshotCursor({ markHistory: false });
+    const settingsAdopted = this.adoptSnapshotSettings();
+    return this.adoptSharedSnapshotCursor({ markHistory: false }) || settingsAdopted;
+  }
+
+  // Settings such as the priority order normally arrive as events, which the Dashboard prunes after 30 days,
+  // so a computer that never received one would keep the defaults. The snapshot carries them too: fill in any
+  // this computer lacks. Newer values that arrived as events are kept, and events pulled afterwards still win.
+  adoptSnapshotSettings() {
+    if (typeof this.db.importSharedSettings !== 'function') return false;
+    try {
+      const snapshot = JSON.parse(fs.readFileSync(this._snapshotPath(), 'utf8'));
+      return this.db.importSharedSettings(snapshot?.settings) > 0;
+    } catch (_) {
+      return false; // no snapshot yet, or it could not be read: nothing to adopt
+    }
   }
 
   _markSnapshotHistoryProcessed(cursor) {

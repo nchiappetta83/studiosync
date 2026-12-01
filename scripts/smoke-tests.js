@@ -1436,6 +1436,63 @@ function testStaleComputerRebuildsFromSnapshot() {
   }
 }
 
+// The Dashboard's priority order reaches MyTasks as an event, and events are pruned. The recovery snapshot has to carry
+// it too, or a computer that never received the event falls back to the default order (custom priorities above cleared).
+function testSharedSettingsTravelWithSnapshot() {
+  const DashboardDatabase = require(path.join(repoRoot, 'sd-scheduling/main/database'));
+  const MyTasksDatabase = require(path.join(repoRoot, 'sd-companion/main/database'));
+  const DashboardSync = require(path.join(repoRoot, 'sd-scheduling/main/sync'));
+  const MyTasksSync = require(path.join(repoRoot, 'sd-companion/main/sync'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'studiosync-settings-'));
+  const sharedPath = path.join(root, 'shared');
+  const dashboardDb = new DashboardDatabase(path.join(root, 'dashboard.db'));
+  const freshDb = new MyTasksDatabase(path.join(root, 'fresh.db'));
+  const runningDb = new MyTasksDatabase(path.join(root, 'running.db'));
+  const order = JSON.stringify(['numbered', 'wait', 'clear', 'custom:rv']);
+
+  try {
+    dashboardDb.initialize();
+    dashboardDb.createUser({ id: 'user-1', username: 'officeuser', windows_username: 'officeuser', display_name: 'Office User', role: 'partner', active: 1 });
+    dashboardDb.createProject({ id: 'project-1', name: 'Project One', partner_id: 'user-1' });
+    dashboardDb.createTask({ id: 'task-1', project_id: 'project-1', assigned_to: 'user-1', title: 'A task' });
+    // Set directly, so no event exists: this is a computer that never received (or lost) the setting event.
+    dashboardDb.setGlobalSetting('priority_menu_order', order);
+    dashboardDb.setGlobalSetting('update_folder_path', 'C:\\private-to-the-dashboard');
+    const dashboardSync = new DashboardSync(dashboardDb, sharedPath, 'officeuser', 'scheduling');
+    dashboardSync.initialize();
+
+    const snapshot = JSON.parse(fs.readFileSync(path.join(sharedPath, 'snapshots', 'dashboard-state.json'), 'utf8'));
+    assert.equal(snapshot.settings?.priority_menu_order, order, 'The snapshot should carry the priority order');
+    assert.equal(snapshot.settings?.update_folder_path, undefined, 'Only the display settings belong in the snapshot');
+
+    freshDb.initialize();
+    new MyTasksSync(freshDb, sharedPath, 'officeuser', 'companion').initialize();
+    assert.equal(freshDb.getGlobalSetting('priority_menu_order'), order, 'A fresh MyTasks should restore the priority order from the snapshot');
+
+    runningDb.initialize();
+    new MyTasksSync(runningDb, sharedPath, 'officeuser', 'companion').initialize();
+    runningDb.setGlobalSetting('priority_menu_order', null);
+    new MyTasksSync(runningDb, sharedPath, 'officeuser', 'companion').initialize();
+    assert.equal(runningDb.getGlobalSetting('priority_menu_order'), order, 'An existing MyTasks that never got the order should adopt it at startup');
+
+    const newer = JSON.stringify(['custom:rv', 'numbered', 'wait', 'clear']);
+    runningDb.setGlobalSetting('priority_menu_order', newer);
+    const later = new MyTasksSync(runningDb, sharedPath, 'officeuser', 'companion');
+    later.initialize();
+    later.refreshSharedSnapshot();
+    assert.equal(runningDb.getGlobalSetting('priority_menu_order'), newer, 'An older snapshot must not replace a newer order that arrived as an event');
+
+    runningDb.setGlobalSetting('priority_menu_order', null);
+    assert.equal(later.refreshSharedSnapshot(), true, 'Manual sync should report that it recovered the missing order');
+    assert.equal(runningDb.getGlobalSetting('priority_menu_order'), order);
+  } finally {
+    dashboardDb.close();
+    freshDb.close();
+    runningDb.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 function testSharedSnapshotBootstrap() {
   const DashboardDatabase = require(path.join(repoRoot, 'sd-scheduling/main/database'));
   const MyTasksDatabase = require(path.join(repoRoot, 'sd-companion/main/database'));
@@ -1800,6 +1857,7 @@ async function main() {
     testDurableSyncOutbox('sd-companion');
     testSyncHistoryRetention('sd-companion');
     testStaleComputerRebuildsFromSnapshot();
+    testSharedSettingsTravelWithSnapshot();
     testMyTasksShowsCardsBeforeCarryOver();
   }
   console.log(`Smoke tests passed (${target}).`);

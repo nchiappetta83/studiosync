@@ -9,6 +9,7 @@ const {
   buildCustomPriorityLabel,
 } = require('./priority');
 const DB_SCHEMA_VERSION = 31;
+const SHARED_SETTING_KEYS = ['priority_menu_order', 'priority_carryover_tokens', 'priority_display_styles'];
 const AVATAR_COLOR_PATTERN = /^#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?$/;
 // Keep person badges visually distinct from each other and from the work-card
 // category palette. The list is deliberately muted so overlapping initials
@@ -926,6 +927,34 @@ class Database {
 
     this.db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(storageKey, String(value));
     return String(value);
+  }
+
+  // The settings that shape how shared data looks (priority order, colours, carry-over). They normally travel as
+  // 'setting-updated' events, but those are pruned over time, so the recovery snapshot carries them as well.
+  exportSharedSettings() {
+    const settings = {};
+    for (const key of SHARED_SETTING_KEYS) {
+      const value = this.getGlobalSetting(key);
+      if (value !== null) settings[key] = value;
+    }
+    return settings;
+  }
+
+  // Fills in shared settings from a snapshot. Without `overwrite`, only settings this computer has never
+  // received are written, so a newer value that arrived as an event is never replaced by an older snapshot.
+  // Returns how many settings changed.
+  importSharedSettings(settings, { overwrite = false } = {}) {
+    if (!settings || typeof settings !== 'object' || Array.isArray(settings)) return 0;
+    let changed = 0;
+    for (const key of SHARED_SETTING_KEYS) {
+      const value = settings[key];
+      if (typeof value !== 'string' || !value) continue;
+      const current = this.getGlobalSetting(key);
+      if (current === value || (current !== null && !overwrite)) continue;
+      this.setGlobalSetting(key, value);
+      changed += 1;
+    }
+    return changed;
   }
 
   getUpdateFolderPath() {

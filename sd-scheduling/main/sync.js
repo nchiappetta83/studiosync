@@ -295,6 +295,7 @@ class SyncEngine {
         generatedAt,
         eventCursor: this._snapshotEventCursor(generatedAt),
         tables: this.db.exportSharedSnapshot(),
+        settings: this.db.exportSharedSettings?.() || {},
       };
       const destination = this._snapshotPath();
       const temporary = `${destination}.${this.instanceId}.tmp`;
@@ -314,6 +315,7 @@ class SyncEngine {
     try {
       const snapshot = JSON.parse(fs.readFileSync(source, 'utf8'));
       const imported = Boolean(this.db.importSharedSnapshot(snapshot));
+      if (imported) this.db.importSharedSettings?.(snapshot.settings);
       if (imported) this._markSnapshotHistoryProcessed(snapshot.eventCursor || this._snapshotEventCursor(snapshot.generatedAt));
       return imported;
     } catch (err) {
