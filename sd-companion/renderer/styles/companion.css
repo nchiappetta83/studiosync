@@ -2264,6 +2264,11 @@ body.window-resizing .sidebar {
   display: none;
 }
 
+/* With the detail pane collapsed, the project list takes the freed width instead of leaving it blank. */
+.app-shell.my-tasks-project-workspace.detail-pane-collapsed .main-panel {
+  flex: 1 1 0;
+}
+
 /* Detail empty state */
 .detail-empty-state {
   display: flex;
