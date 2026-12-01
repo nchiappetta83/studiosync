@@ -48,11 +48,15 @@
   border-left-color: rgba(206, 214, 224, 0.9);
 }
 
+/* The title line and the note line have fixed heights, so a card keeps its size when a rollover is approved,
+   the due date changes, or the badges move between lines. The tallest thing on the title line is the 20px
+   priority pill; the 24px Keep and Delete buttons overflow their 20px slot instead of stretching the row. */
 .task-card-main {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
   gap: 8px;
+  height: 20px;
 }
 
 /* ── Priority Pill Badge (V4 style) ── */
@@ -115,11 +119,17 @@
   cursor: pointer;
 }
 
+/* Every due-date state has the same box. Bordered (normal, future) and borderless (urgent, warn) labels used to
+   differ by 2px, so a card changed height whenever a due date moved between them. */
 .task-due-label {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 18px;
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
-  padding: 2px 6px;
+  padding: 0 6px;
   border-radius: 20px;
   font-family: var(--font-body);
   white-space: nowrap;
@@ -239,6 +249,7 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  height: 20px; /* the 24px buttons overflow this slot evenly, so they never change the row's height */
 }
 
 /* Carryover rows only: "Work cards" on the left, the lead on the right. */
@@ -247,6 +258,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  height: 21px; /* the same as the bare "Work cards" toggle it replaces once the task is kept */
 }
 
 .task-card-foot .task-work-card-toggle { flex: 0 0 auto; }
@@ -357,6 +369,7 @@
   gap: 8px;
   padding-left: 30px;
   margin-top: 4px;
+  height: 18px;
 }
 
 .task-work-card-toggle {
