@@ -866,6 +866,56 @@ function setDetailDrawerOpen(open) {
   syncDetailPaneToggle();
 }
 
+// Clicking a project or task is a request to see it, so a closed (slide) or collapsed (permanent) detail pane opens.
+// Automatic re-renders (sync refreshes, restoring the last project) must not call this: they leave the pane as the user set it.
+function revealDetailPane() {
+  if (shouldUseSlideDetailPane()) {
+    setDetailDrawerOpen(true);
+    return;
+  }
+  const appShell = document.getElementById('app-shell');
+  if (appShell?.classList.contains('detail-pane-collapsed')
+    && !appShell.classList.contains('staff-readonly-overview')
+    && !appShell.classList.contains('staff-overview-mode')) {
+    setPermanentDetailPaneCollapsed(false);
+  }
+}
+
+// Re-rendering the project detail pane replaces the focused button; remember what had focus so keyboard users keep their place.
+// A button that disables itself while it saves has already lost focus by the time the pane re-renders, so the action
+// handler records the focus first and the next render picks it up.
+let PENDING_DETAIL_FOCUS = null;
+
+function captureDetailBodyFocus() {
+  const active = document.activeElement;
+  const body = document.getElementById('detail-body');
+  if (!active || active === document.body || !body?.contains(active)) return null;
+  return {
+    id: active.id || null,
+    cardId: active.closest('[data-work-card-id]')?.dataset.workCardId || null,
+    action: active.dataset?.workCardAction || null,
+    doneToggle: active.hasAttribute('data-work-card-done-toggle'),
+  };
+}
+
+function restoreDetailBodyFocus(saved) {
+  const body = document.getElementById('detail-body');
+  if (!saved || !body) return;
+  const visible = (element) => element && element.offsetParent !== null;
+  let target = null;
+  if (saved.id) target = body.querySelector(`#${CSS.escape(saved.id)}`);
+  if (!visible(target) && saved.doneToggle) target = body.querySelector('[data-work-card-done-toggle]');
+  if (!visible(target) && saved.cardId) {
+    const card = body.querySelector(`.project-work-card[data-work-card-id="${CSS.escape(saved.cardId)}"]`);
+    // The same button if it still exists (Pause turns into Resume, so otherwise the card's main button, then the card).
+    target = (saved.action && card?.querySelector(`[data-work-card-action="${saved.action}"]`))
+      || card?.querySelector('.work-card-primary')
+      || card;
+    if (!visible(target)) target = card;
+  }
+  if (visible(target)) target.focus({ preventScroll: true });
+}
+
 function restoreViewPreferences() {
   if (!currentUser?.id) return;
 
@@ -1882,11 +1932,12 @@ async function toggleTaskDetailPanel(taskId) {
   // and any legacy record without a project keep their existing detail view.
   const task = getSharedTaskById(taskId);
   if (task?.project_id && getProjectById(task.project_id)) {
-    await openProjectDetailPanel(task.project_id);
+    await openProjectDetailPanel(task.project_id, { reveal: true });
     return;
   }
 
   await openDetailPanel(taskId);
+  if (String(selectedTaskId || '') === String(taskId || '')) revealDetailPane();
 }
 
 function buildPriorityMenuItems(task) {
@@ -3249,13 +3300,13 @@ function renderMyProjects() {
 
   container.querySelectorAll('.personal-project-card').forEach((card) => {
     card.addEventListener('click', (e) => {
-      openProjectDetailPanel(card.dataset.projectId);
+      openProjectDetailPanel(card.dataset.projectId, { reveal: true });
     });
 
     card.addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      openProjectDetailPanel(card.dataset.projectId);
+      openProjectDetailPanel(card.dataset.projectId, { reveal: true });
     });
 
     card.addEventListener('contextmenu', (e) => {
@@ -3467,7 +3518,7 @@ function setupAddProject() {
         });
         await loadAllData();
         renderMyProjects();
-        if (project?.id) await openProjectDetailPanel(project.id);
+        if (project?.id) await openProjectDetailPanel(project.id, { reveal: true });
         return project;
       }, {
         button,
@@ -3541,7 +3592,7 @@ function openProjectContextMenu(e, project) {
   const items = [
     {
       label: 'Edit Project...',
-      action: () => openProjectDetailPanel(project.id)
+      action: () => openProjectDetailPanel(project.id, { reveal: true })
     }
   ];
 
@@ -5512,9 +5563,10 @@ function openWorkCardEditor(project, participants, card = null) {
 
 // ── Project Notes Dialog ────────────────────────────
 
-async function openProjectDetailPanel(projectId) {
+async function openProjectDetailPanel(projectId, { reveal = false } = {}) {
   if (hasUnsavedProjectDetailChanges()
     && String(projectId) === String(ACTIVE_PROJECT_DETAIL_DRAFT?.projectId)) {
+    if (reveal) revealDetailPane();
     return false;
   }
   if (!(await confirmDiscardProjectDetailChanges(projectId))) return false;
@@ -5553,6 +5605,8 @@ async function openProjectDetailPanel(projectId) {
 
   const projectFullTitle = `${project.client || ''} | ${project.name || ''}`.trim();
   const header = document.getElementById('detail-header');
+  const savedDetailFocus = switchingProjects ? null : (captureDetailBodyFocus() || PENDING_DETAIL_FOCUS);
+  PENDING_DETAIL_FOCUS = null;
   header.innerHTML = `
     <div class="detail-header-copy">
       <h3 class="detail-title" id="detail-title" title="${escapeAttr(projectFullTitle)}">${escapeHtml(projectFullTitle)}</h3>
@@ -5673,6 +5727,8 @@ async function openProjectDetailPanel(projectId) {
       ACTIVE_PROJECT_DETAIL_TAB = { projectId: project.id, tab: selected };
       header.querySelectorAll('[data-project-detail-tab]').forEach((candidate) => candidate.classList.toggle('active', candidate === tab));
       detailBody.querySelectorAll('[data-project-detail-panel]').forEach((panel) => panel.classList.toggle('hidden', panel.dataset.projectDetailPanel !== selected));
+      // Each tab starts at its top instead of inheriting the other tab's scroll offset.
+      detailBody.scrollTop = 0;
     });
   });
 
@@ -5733,9 +5789,11 @@ async function openProjectDetailPanel(projectId) {
         return refreshWorkCardBoard();
       }
       const transition = transitionWorkCard(card, action);
+      PENDING_DETAIL_FOCUS = captureDetailBodyFocus();
       button.disabled = true;
       const updated = await window.api.updateWorkCard({ id: card.id, ...transition });
       if (!updated) {
+        PENDING_DETAIL_FOCUS = null;
         button.disabled = false;
         return showToast('This work card could not be updated.', { tone: 'error' });
       }
@@ -5761,6 +5819,9 @@ async function openProjectDetailPanel(projectId) {
     refreshAfterProjectChange,
     positionMenu,
   });
+
+  restoreDetailBodyFocus(savedDetailFocus);
+  if (reveal) revealDetailPane();
 }
 
 function setupTabBar() {

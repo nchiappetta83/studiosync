@@ -1059,15 +1059,13 @@ body.window-resizing .sidebar {
   overflow-y: auto;
   margin-right: 0;
   padding-right: 4px;
-  /* No top padding: a stuck group header sits flush with the top edge, so nothing scrolls by above it. The 6px
-     of space above the first group is its own margin and scrolls away with the list. */
+  /* No top padding inside the scroller: a stuck group header sits flush with its top edge, so nothing scrolls by
+     above it. The 6px of space above the first group is a margin outside the scroller, so the header is in
+     the same place scrolled or not. */
+  margin-top: 6px;
   padding-top: 0;
   padding-bottom: 16px;
   overscroll-behavior: contain;
-}
-
-#my-task-list > .my-project-list-group:first-child {
-  margin-top: 6px;
 }
 
 #view-staff-view {
@@ -4196,9 +4194,10 @@ body.window-resizing .stat-btn:hover {
   transform: none;
 }
 
+/* The selected marker sits on the card's left edge (like the My Work project rows) instead of pushing the title
+   right, so selecting a card never moves its text. */
 .personal-project-card.selected {
-  padding-left: 54px;
-  background: var(--bg-card);
+  background: color-mix(in oklch, var(--accent) 6%, var(--bg-card));
   border-bottom-color: rgba(var(--border-rgb), 0.78);
   box-shadow: none;
 }
@@ -4206,12 +4205,11 @@ body.window-resizing .stat-btn:hover {
 .personal-project-card.selected::before {
   content: '';
   position: absolute;
-  left: 20px;
-  top: 18px;
-  bottom: 18px;
-  width: 5px;
-  min-height: 30px;
-  border-radius: 999px;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 0;
   background: var(--accent);
 }
 
@@ -5384,6 +5382,14 @@ body.theme-dark .project-picker-freeform:hover {
   background: var(--bg-card-hover);
 }
 
+/* The dark card background above out-ranks .task-card.selected, which left the selected row with only its accent bar. */
+body.theme-dark .task-card.selected,
+body.theme-dark .task-card.selected:hover,
+body.theme-dark .personal-project-card.selected,
+body.theme-dark .personal-project-card.selected:hover {
+  background: color-mix(in oklch, var(--accent) 12%, var(--bg-card));
+}
+
 body.theme-dark .dialog-overlay {
   background: rgba(5, 7, 10, 0.58);
 }
@@ -5979,6 +5985,8 @@ body.theme-dark .my-task-section-due-today .my-task-section-count {
   margin: 0 0 12px;
   overflow: visible;
   border: 1px solid rgba(var(--border-rgb), 0.84);
+  /* The top edge is drawn by the header (below), so the stuck header and the resting header are in the same place. */
+  border-top-width: 0;
   border-radius: 9px;
   background: var(--bg-card);
 }
@@ -5994,6 +6002,7 @@ body.theme-dark .my-task-section-due-today .my-task-section-count {
   gap: 8px;
   padding: 10px 13px;
   border: 0;
+  border-top: 1px solid rgba(var(--border-rgb), 0.84);
   border-bottom: 1px solid rgba(var(--border-rgb), 0.82);
   border-radius: 9px 9px 0 0;
   background: var(--bg-card);
