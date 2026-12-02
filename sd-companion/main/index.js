@@ -1567,10 +1567,10 @@ function registerIPC() {
   ipcMain.handle('create-private-task', (_e, data) => {
     if (!db || !auth) return null;
     const user = auth.getCurrentUser();
-    // Private project/task entries are a senior/partner planning feature.
-    // Enforce this here as well as in the renderer so a regular staff member
-    // cannot create one by invoking the IPC channel directly.
-    if (!user || !isPartner(user) || !(user.can_self_assign === 1 || user.can_self_assign === true)) return null;
+    // Private project/task entries are a partner planning feature, available to every partner (the Private Tasks
+    // section is part of the partner My Work screen). Enforce this here as well as in the renderer so a regular
+    // staff member cannot create one by invoking the IPC channel directly.
+    if (!user || !isPartner(user)) return null;
     return db.createPrivateTask({ ...data, owner_id: user.id });
   });
 

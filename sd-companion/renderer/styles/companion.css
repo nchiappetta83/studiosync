@@ -5758,10 +5758,30 @@ body.theme-dark .my-task-section-due-today .my-task-section-count {
   max-width: none;
 }
 
+/* The list is only about 380-520px wide while the detail pane is open, whatever the window size, so the header
+   switches layout on the list's own width (a container query), not the window's. */
+#view-my-projects {
+  container-type: inline-size;
+  container-name: my-projects-view;
+}
+
 .my-projects-portfolio-header {
   display: grid;
   grid-template-columns: minmax(150px, 1fr) minmax(220px, 340px) minmax(150px, 1fr);
   align-items: center;
+}
+
+@container my-projects-view (max-width: 720px) {
+  .my-projects-portfolio-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 10px;
+  }
+
+  .my-projects-portfolio-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: stretch;
+  }
 }
 
 .my-projects-portfolio-heading {

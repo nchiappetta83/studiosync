@@ -3436,13 +3436,16 @@ function openAddProjectToMyListDialog({ defaultMode = 'office', privateOnly = fa
     const button = document.getElementById('add-task-save');
     const outcome = await runUiAction(async () => {
       if (mode === 'private') {
-        await window.api.createPrivateTask(buildPrivateTaskPayloadFromInput({
+        const createdPrivate = await window.api.createPrivateTask(buildPrivateTaskPayloadFromInput({
           title: titleInput.value.trim(),
           notes: document.getElementById('add-task-notes-input').value,
           priorityValue: document.getElementById('add-task-priority').value,
           dueDate: document.getElementById('add-task-due').value,
           base: { project_id: null },
         }));
+        // The main process answers null when this account may not add private items; without this check the
+        // dialog closed with a "Private item added." toast and nothing was saved.
+        if (!createdPrivate) throw new Error('Private item was not added.');
       } else {
         const created = await window.api.createTask(buildSharedTaskPayloadFromInput({
           title: selectedProject.client ? `${selectedProject.client} - ${selectedProject.name}` : selectedProject.name,
@@ -3465,7 +3468,7 @@ function openAddProjectToMyListDialog({ defaultMode = 'office', privateOnly = fa
       pendingLabel: 'Adding...',
       successMessage: mode === 'private' ? 'Private item added.' : 'Project added to your list.',
       errorMessage: mode === 'private'
-        ? 'Private item could not be added.'
+        ? 'Private item could not be added. Your account may not be allowed to add private items.'
         : 'Project could not be added to your list. Check your permissions, or try again once the weekly review is finished.',
     });
     if (outcome.ok) close();
@@ -4058,7 +4061,7 @@ function openMyWeekWorkCardDialog(cardId) {
       </div>
       <div class="dialog-footer">
         <button class="btn btn-ghost" type="button" data-close-my-week-dialog>Close</button>
-        <button class="btn btn-primary" type="button" data-focus-my-week-dialog-card="${escapeAttr(card.id)}">${isFocused ? 'Stop working' : 'Work on this'}</button>
+        ${card.completed ? '' : `<button class="btn btn-primary" type="button" data-focus-my-week-dialog-card="${escapeAttr(card.id)}">${isFocused ? 'Stop working' : 'Work on this'}</button>`}
       </div>
     </div>
   `;
@@ -4091,7 +4094,7 @@ function openMyWeekWorkCardDialog(cardId) {
 
   document.body.appendChild(overlay);
   document.addEventListener('keydown', onKeydown);
-  overlay.querySelector('[data-focus-my-week-dialog-card]')?.focus();
+  (overlay.querySelector('[data-focus-my-week-dialog-card]') || overlay.querySelector('.dialog-footer [data-close-my-week-dialog]'))?.focus();
 }
 
 function renderMyWeek() {
