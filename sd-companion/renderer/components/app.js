@@ -5469,6 +5469,8 @@ function renderProjectWorkCards(cards, focusCard, { canManage = false, doneExpan
     <div class="project-work-card-board">
       ${columns.map(([status, label]) => {
         const columnCards = cards.filter((card) => getWorkCardStatus(card) === status);
+        // In progress only appears while something is started (a paused card still counts), so To do leads until then.
+        if (status === 'in_progress' && columnCards.length === 0) return '';
         if (status === 'done') {
           const doneToggle = columnCards.length > 0 ? `
             <button class="work-card-done-toggle" type="button" data-work-card-done-toggle aria-expanded="${doneExpanded ? 'true' : 'false'}" aria-label="${doneExpanded ? 'Hide' : 'Show'} completed work cards">

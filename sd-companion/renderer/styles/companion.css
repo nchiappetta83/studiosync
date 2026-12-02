@@ -2327,7 +2327,9 @@ body.window-resizing .sidebar {
 .project-work-card-board-wrap { display: grid; }
 .work-card-category { display: inline-flex; align-items: center; width: fit-content; margin-top: 6px; padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--work-card-category-color) 35%, transparent); border-radius: 999px; color: var(--work-card-category-color); background: color-mix(in srgb, var(--work-card-category-color) 10%, var(--bg-card)); font-size: 10px; font-weight: 600; }
 .project-work-card-category i { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--work-card-category-color); }
-.project-work-card-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; align-items: start; }
+/* One column at every width: In progress, To do, then Done. A side-by-side grid left the columns uneven and Done
+   wrapped under only the left one once the detail pane was wide enough for two. */
+.project-work-card-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .work-card-column { min-width: 0; border: 1px solid rgba(var(--border-rgb), .72); border-radius: 10px; background: color-mix(in srgb, var(--bg) 72%, var(--bg-card)); padding: 7px; }
 .work-card-column.is-empty { min-height: 56px; }
 .work-card-column > header { display: flex; align-items: center; gap: 6px; padding: 2px 3px 6px; color: var(--text-secondary); font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }

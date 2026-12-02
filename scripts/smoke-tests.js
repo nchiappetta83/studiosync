@@ -1044,7 +1044,8 @@ function testMyTasksLayoutGuards() {
   assert.doesNotMatch(appCode, /PROJECT_ROW_AVATAR_COLORS/, 'Project-row avatars should use each person\'s stored color, not a repeating display palette');
   assert.match(appCode, /my-tasks-project-workspace/, 'My Projects should activate its responsive split-view layout');
   assert.match(companionCss, /my-tasks-project-workspace[\s\S]*?max-width:\s*520px/, 'The My Projects list should stop expanding after its readable maximum width');
-  assert.match(companionCss, /repeat\(auto-fit, minmax\(min\(100%, 240px\), 1fr\)\)/, 'Work Cards should wrap into responsive tiles instead of staying cramped in fixed columns');
+  assert.match(companionCss, /\.project-work-card-board \{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/, 'Work Cards should stack in one column (In progress, To do, Done) at every width instead of a side-by-side grid with uneven columns');
+  assert.doesNotMatch(companionCss, /\.project-work-card-board \{[^}]*auto-fit/, 'The Work Cards board must not return to an auto-fit multi-column grid');
   assert.match(appCode, /options\.push\(`<option value="\$\{i\}">\$\{i\}<\/option>`\)/, 'Numbered project priorities should display as plain numbers');
   assert.match(appCode, /btn btn-primary btn-sm" type="button" data-project-add-work-card>\+ Add work card/, 'An empty Work Cards panel should keep a visible primary Add work card action');
   assert.match(appCode, /data-project-detail-tab="work-cards"/, 'Project details should default to a Work cards tab');
