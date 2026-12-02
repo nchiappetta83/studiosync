@@ -84,7 +84,9 @@ const Toolbar = {
   },
 
   _showBulkActions() {
-    const ids = window.TaskPanel?.getBulkTaskIds?.() || [];
+    // TaskPanel is a top-level const in a classic script, so it is a global
+    // binding but NOT a property of window.
+    const ids = (typeof TaskPanel !== 'undefined' && TaskPanel.getBulkTaskIds?.()) || [];
     if (!ids.length) return;
     const users = (AppState.get('users') || []).filter((user) => user.role !== 'partner' && user.active !== 0);
     const escape = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -106,7 +108,7 @@ const Toolbar = {
       button.disabled = true;
       await Promise.all(ids.map((id) => window.api.updateTask({ id, ...changes })));
       overlay.remove();
-      window.TaskPanel.clearBulkSelection();
+      TaskPanel.clearBulkSelection();
       await AppState.refresh();
       Toast.show(`Updated ${ids.length} task${ids.length === 1 ? '' : 's'}`, 'success');
     });
@@ -324,13 +326,18 @@ const Toolbar = {
     menu.style.top = `${rect.bottom + 8}px`;
     menu.style.left = `${Math.max(8, rect.right - 180)}px`;
 
+    // Use layout size (offsetWidth/Height): getBoundingClientRect is scaled by
+    // the menu's open animation and under-reports its real size.
     requestAnimationFrame(() => {
-      const menuRect = menu.getBoundingClientRect();
-      if (menuRect.right > window.innerWidth - 8) {
-        menu.style.left = `${Math.max(8, window.innerWidth - menuRect.width - 8)}px`;
+      const menuWidth = menu.offsetWidth;
+      const menuHeight = menu.offsetHeight;
+      const left = parseFloat(menu.style.left) || 0;
+      const top = parseFloat(menu.style.top) || 0;
+      if (left + menuWidth > window.innerWidth - 8) {
+        menu.style.left = `${Math.max(8, window.innerWidth - menuWidth - 8)}px`;
       }
-      if (menuRect.bottom > window.innerHeight - 8) {
-        menu.style.top = `${Math.max(8, rect.top - menuRect.height - 8)}px`;
+      if (top + menuHeight > window.innerHeight - 8) {
+        menu.style.top = `${Math.max(8, rect.top - menuHeight - 8)}px`;
       }
     });
   },

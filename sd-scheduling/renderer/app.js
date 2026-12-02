@@ -89,6 +89,10 @@ const RendererLog = {
 RendererLog.bind();
 
 const App = {
+  // Must match the min-width of .tasks-panel / .projects-panel in layout.css.
+  TASKS_MIN_WIDTH: 500,
+  PROJECTS_MIN_WIDTH: 380,
+
   _resizeClassTimer: null,
   _backgroundRefreshTimer: null,
   _backgroundRefreshPending: false,
@@ -958,6 +962,26 @@ const App = {
     if (!resizer || !tasksPanel || !projectsPanel) return;
 
     let isResizing = false;
+    let tasksRatio = null; // set once the user has dragged the divider
+
+    const applyWidths = (tasksWidth, total) => {
+      tasksPanel.style.flex = 'none';
+      projectsPanel.style.flex = 'none';
+      tasksPanel.style.width = tasksWidth + 'px';
+      projectsPanel.style.width = (total - tasksWidth) + 'px';
+    };
+
+    // After the user has dragged the divider the panels hold fixed pixel
+    // widths; keep them filling (and never overflowing) the window on resize.
+    const refit = () => {
+      if (tasksRatio === null) return;
+      const area = tasksPanel.parentElement;
+      const total = area.clientWidth - resizer.offsetWidth;
+      if (total <= 0) return;
+      const maxTasks = Math.max(App.TASKS_MIN_WIDTH, total - App.PROJECTS_MIN_WIDTH);
+      applyWidths(Math.min(maxTasks, Math.max(App.TASKS_MIN_WIDTH, Math.round(total * tasksRatio))), total);
+    };
+    window.addEventListener('resize', refit, { passive: true });
 
     resizer.addEventListener('mousedown', (e) => {
       isResizing = true;
@@ -968,17 +992,17 @@ const App = {
       const startX = e.clientX;
       const startTasksWidth = tasksPanel.offsetWidth;
       const startProjectsWidth = projectsPanel.offsetWidth;
+      const total = startTasksWidth + startProjectsWidth;
 
       const onMove = (moveE) => {
         if (!isResizing) return;
         const dx = moveE.clientX - startX;
-        const newTasksWidth = Math.max(450, startTasksWidth + dx);
-        const newProjectsWidth = Math.max(340, startProjectsWidth - dx);
+        // Clamp the tasks width so BOTH panels keep their minimum and the pair
+        // always adds up to the space they started with.
+        const newTasksWidth = Math.min(total - App.PROJECTS_MIN_WIDTH, Math.max(App.TASKS_MIN_WIDTH, startTasksWidth + dx));
 
-        tasksPanel.style.flex = 'none';
-        projectsPanel.style.flex = 'none';
-        tasksPanel.style.width = newTasksWidth + 'px';
-        projectsPanel.style.width = newProjectsWidth + 'px';
+        tasksRatio = newTasksWidth / total;
+        applyWidths(newTasksWidth, total);
       };
 
       const onUp = () => {

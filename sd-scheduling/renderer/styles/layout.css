@@ -592,6 +592,46 @@ body.window-resizing .projects-panel {
   font-size: 12px;
   font-weight: 500;
   color: var(--sidebar-text);
+  white-space: nowrap;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Keep every toolbar control on one line and let the search box give up
+   width first, so the window controls never get pushed off-screen. */
+.toolbar-btn,
+.toolbar-right > * {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.toolbar-center {
+  min-width: 0;
+}
+
+.search-wrapper {
+  flex: 0 1 320px;
+  min-width: 150px;
+}
+
+/* Medium windows: Print and Carryover collapse to icons, sync text hides. */
+@media (max-width: 1360px) {
+  #btn-print .toolbar-btn-label,
+  #btn-carryover-review .toolbar-btn-label,
+  .sync-status-text {
+    display: none;
+  }
+}
+
+/* Narrow windows: tighten the left brand column and the search box. */
+@media (max-width: 1240px) {
+  .toolbar { gap: 8px; }
+  .toolbar-left { width: 150px; }
+  .toolbar-brand-subtitle { display: none; }
+  .toolbar-center { padding-left: 0; }
+  .toolbar-right { margin-right: 0; gap: 4px; }
+  .user-badge-name { max-width: 90px; }
 }
 
 .sync-indicator {

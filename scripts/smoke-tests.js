@@ -180,6 +180,12 @@ function testDashboardLayoutGuards() {
   const toolbarCode = readRepoFile('sd-scheduling/renderer/components/toolbar.js');
   const indexHtml = readRepoFile('sd-scheduling/renderer/index.html');
 
+  // TaskPanel is a top-level const in a classic script: it is NOT a property of window,
+  // so window.TaskPanel is undefined and Bulk Actions silently does nothing.
+  assert.doesNotMatch(toolbar, /window\.TaskPanel/, 'Dashboard Bulk Actions must reference the global TaskPanel binding, not window.TaskPanel');
+  assert.match(readRepoFile('sd-scheduling/renderer/app.js'), /TASKS_MIN_WIDTH[\s\S]*PROJECTS_MIN_WIDTH[\s\S]*total - App\.PROJECTS_MIN_WIDTH/, 'Dashboard panel resizer should clamp both panels inside the space available');
+  assert.match(readRepoFile('sd-scheduling/renderer/styles/layout.css'), /@media \(max-width: 1360px\)[\s\S]*#btn-print \.toolbar-btn-label/, 'Dashboard toolbar should collapse labels on medium windows so window controls stay on-screen');
+
   assert.match(toolbar, /_buildRuntimeStatusMenuItems/, 'Dashboard sync menu should expose runtime details');
   assert.match(toolbar, /context-menu-info/, 'Dashboard context menu should support non-action info rows');
   assert.match(state, /DASHBOARD_VIEW_PREFS_KEY/, 'Dashboard should persist view preferences in AppState');
